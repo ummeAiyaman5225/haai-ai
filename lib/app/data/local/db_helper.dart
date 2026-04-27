@@ -50,7 +50,12 @@ class DBHelper {
 
   static Future<List<Map<String, dynamic>>> getChats() async {
     final db = await database;
-    return await db.query('chats', orderBy: 'id DESC');
+    return await db.rawQuery('''
+      SELECT chats.*, 
+      (SELECT text FROM messages WHERE chat_id = chats.id ORDER BY id ASC LIMIT 1) as first_message
+      FROM chats 
+      ORDER BY id DESC
+    ''');
   }
 
   static Future<List<MessageModel>> getMessages(int chatId) async {

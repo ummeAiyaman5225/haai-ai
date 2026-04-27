@@ -12,16 +12,18 @@ class HistoryView extends GetView<HistoryController> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text("Chat History")),
-      body: Obx(() => controller.chats.isEmpty
-          ? _buildEmptyState()
-          : ListView.builder(
-              padding: const EdgeInsets.all(16),
-              itemCount: controller.chats.length,
-              itemBuilder: (context, index) {
-                final chat = controller.chats[index];
-                return _buildHistoryItem(chat);
-              },
-            )),
+      body: Obx(
+        () => controller.chats.isEmpty
+            ? _buildEmptyState()
+            : ListView.builder(
+                padding: const EdgeInsets.all(12),
+                itemCount: controller.chats.length,
+                itemBuilder: (context, index) {
+                  final chat = controller.chats[index];
+                  return _buildHistoryItem(chat);
+                },
+              ),
+      ),
     );
   }
 
@@ -30,7 +32,11 @@ class HistoryView extends GetView<HistoryController> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          FaIcon(FontAwesomeIcons.boxOpen, size: 48, color: AppColors.textSecondary.withOpacity(0.5)),
+          FaIcon(
+            FontAwesomeIcons.boxOpen,
+            size: 48,
+            color: AppColors.textSecondary.withOpacity(0.5),
+          ),
           const SizedBox(height: 16),
           const Text("No chat history yet"),
         ],
@@ -48,27 +54,23 @@ class HistoryView extends GetView<HistoryController> {
         border: Border.all(color: AppColors.glassBorder),
       ),
       child: ListTile(
-        leading: Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(8),
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.primary.withOpacity(0.1),
-                blurRadius: 8,
-              ),
-            ],
-          ),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-            child: Image.asset('assets/haai_logo.png'),
-          ),
+        title: Text(
+          chat['first_message'] != null
+              ? (chat['first_message'].length > 30
+                    ? "${chat['first_message'].substring(0, 30)}..."
+                    : chat['first_message'])
+              : "Chat #${chat['id']}",
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontWeight: FontWeight.bold),
         ),
-        title: Text("Chat #${chat['id']}"),
-        subtitle: Text(DateFormat('MMM dd, yyyy - hh:mm a').format(date)),
+        subtitle: Text(DateFormat('MMM dd, yyyy - hh:mm a').format(date),style: TextStyle(fontSize: 11,color: Colors.white.withValues(alpha: 0.5)),),
         trailing: IconButton(
-          icon: const FaIcon(FontAwesomeIcons.trashCan, size: 16, color: Colors.redAccent),
+          icon: const FaIcon(
+            FontAwesomeIcons.trashCan,
+            size: 15,
+            color: Colors.redAccent,
+          ),
           onPressed: () => controller.deleteChat(chat['id']),
         ),
         onTap: () => controller.selectChat(chat['id']),

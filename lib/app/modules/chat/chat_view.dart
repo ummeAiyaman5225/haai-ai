@@ -6,6 +6,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'chat_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../routes/app_pages.dart';
+import '../../models/message_model.dart';
 
 class ChatView extends GetView<ChatController> {
   const ChatView({super.key});
@@ -25,7 +26,13 @@ class ChatView extends GetView<ChatController> {
               ),
             ),
             const SizedBox(width: 12),
-            const Text("HAAI"),
+            Expanded(
+              child: Obx(() => Text(
+                controller.chatTitle.value,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 18),
+              )),
+            ),
           ],
         ),
         actions: [
@@ -47,21 +54,25 @@ class ChatView extends GetView<ChatController> {
                 : ListView.builder(
                     controller: controller.scrollController,
                     padding: const EdgeInsets.all(16),
-                    itemCount: controller.messages.length,
+                  itemCount: controller.isLoading.value && 
+                               controller.messages.isNotEmpty && 
+                               controller.messages.last.sender == 'user'
+                        ? controller.messages.length + 1 
+                        : controller.messages.length,
                     itemBuilder: (context, index) {
+                      if (index == controller.messages.length) {
+                        return _buildMessageBubble(MessageModel(
+                          text: "...",
+                          sender: 'ai',
+                          timestamp: DateTime.now(),
+                        ), isThinking: true);
+                      }
                       final message = controller.messages[index];
                       return _buildMessageBubble(message);
                     },
                   )),
           ),
-          if (controller.isLoading.value)
-            const Padding(
-              padding: EdgeInsets.all(8.0),
-              child: LinearProgressIndicator(
-                backgroundColor: Colors.transparent,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-              ),
-            ),
+
           _buildInputArea(),
         ],
       ),
@@ -108,78 +119,128 @@ class ChatView extends GetView<ChatController> {
     );
   }
 
-  Widget _buildMessageBubble(message) {
+  Widget _buildMessageBubble(MessageModel message, {bool isThinking = false}) {
     bool isUser = message.sender == 'user';
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: Row(
-        mainAxisAlignment: isUser ? MainAxisAlignment.end : MainAxisAlignment.start,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          if (!isUser) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withOpacity(0.1),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.asset('assets/haai_logo.png'),
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            constraints: BoxConstraints(maxWidth: Get.width * 0.7),
-            decoration: BoxDecoration(
-              color: isUser ? AppColors.userBubble : AppColors.aiBubble,
-              borderRadius: BorderRadius.only(
-                topLeft: const Radius.circular(20),
-                topRight: const Radius.circular(20),
-                bottomLeft: Radius.circular(isUser ? 20 : 4),
-                bottomRight: Radius.circular(isUser ? 4 : 20),
-              ),
-              border: Border.all(
-                color: isUser ? AppColors.primary.withOpacity(0.2) : AppColors.glassBorder,
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    
+    if (!isUser) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 24, left: 16, right: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              alignment: Alignment.center,
               children: [
-                if (message.attachmentPath != null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.file(
-                        File(message.attachmentPath!),
-                        errorBuilder: (_, __, ___) => Container(
-                          padding: const EdgeInsets.all(12),
-                          color: Colors.black26,
-                          child: const FaIcon(FontAwesomeIcons.file),
-                        ),
+                Obx(() {
+                  final loading = controller.isLoading.value;
+                  final isLatest = controller.messages.isNotEmpty && controller.messages.last == message;
+                  
+                  if (isThinking || (isLatest && loading)) {
+                    return const SizedBox(
+                      width: 42,
+                      height: 42,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.5,
+                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
                       ),
-                    ),
+                    );
+                  }
+                  return const SizedBox(width: 42, height: 42);
+                }),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.asset(
+                    'assets/haai_logo.png',
+                    width: 28,
+                    height: 28,
                   ),
-                Text(
-                  message.text,
-                  style: const TextStyle(fontSize: 16, height: 1.4),
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.surface.withOpacity(0.3),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.glassBorder.withOpacity(0.1)),
+              ),
+              child: isThinking
+                ? const Text(
+                    "...",
+                    style: TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.secondary,
+                    ),
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (message.attachmentPath != null)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(16),
+                            child: Image.file(
+                              File(message.attachmentPath!),
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                        ),
+                      Text(
+                        message.text,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          height: 1.6,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+            ),
+          ],
+        ),
+      ).animate().fadeIn(duration: 400.ms).slideY(begin: 0.1, end: 0);
+    }
+
+    // User message remains in a bubble
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16, left: 60, right: 16),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          decoration: BoxDecoration(
+            color: AppColors.userBubble,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(4),
+            ),
+            border: Border.all(color: AppColors.primary.withOpacity(0.1)),
           ),
-          if (isUser) const SizedBox(width: 8),
-        ],
-      ).animate().fadeIn(duration: 300.ms).slideX(begin: isUser ? 0.1 : -0.1, end: 0),
-    );
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (message.attachmentPath != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: Image.file(File(message.attachmentPath!)),
+                  ),
+                ),
+              Text(
+                message.text,
+                style: const TextStyle(fontSize: 16, height: 1.4),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ).animate().fadeIn(duration: 300.ms).slideX(begin: 0.1, end: 0);
   }
 
   Widget _buildInputArea() {
@@ -217,17 +278,24 @@ class ChatView extends GetView<ChatController> {
               ),
             ),
             const SizedBox(width: 8),
-            GestureDetector(
-              onTap: () => controller.sendMessage(),
+            Obx(() => GestureDetector(
+              onTap: () => controller.isLoading.value ? null : controller.sendMessage(),
               child: Container(
                 padding: const EdgeInsets.all(12),
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  gradient: AppColors.premiumGradient,
+                  gradient: controller.isLoading.value 
+                    ? null 
+                    : AppColors.premiumGradient,
+                  color: controller.isLoading.value ? Colors.red.withOpacity(0.2) : null,
                 ),
-                child: const FaIcon(FontAwesomeIcons.paperPlane, size: 18, color: Colors.white),
+                child: FaIcon(
+                  controller.isLoading.value ? FontAwesomeIcons.stop : FontAwesomeIcons.paperPlane, 
+                  size: 18, 
+                  color: controller.isLoading.value ? Colors.redAccent : Colors.white,
+                ),
               ),
-            ),
+            )),
           ],
         ),
       ),

@@ -16,11 +16,24 @@ class ChatController extends GetxController {
   var messages = <MessageModel>[].obs;
   var isLoading = false.obs;
   var currentChatId = RxnInt();
+  var chatTitle = "New Chat".obs;
 
+  void _updateTitle(String firstMessage) {
+    if (firstMessage.length > 20) {
+      chatTitle.value = "${firstMessage.substring(0, 20)}...";
+    } else {
+      chatTitle.value = firstMessage;
+    }
+  }
 
   void loadChat(int chatId, List<MessageModel> history) {
     currentChatId.value = chatId;
     messages.assignAll(history);
+    if (history.isNotEmpty) {
+      _updateTitle(history.first.text);
+    } else {
+      chatTitle.value = "New Chat";
+    }
     _scrollToBottom();
   }
 
@@ -42,9 +55,15 @@ class ChatController extends GetxController {
     messageController.clear();
     _scrollToBottom();
 
+    if (messages.length == 1) {
+      _updateTitle(text);
+    }
+
     await DBHelper.insertMessage(currentChatId.value!, userMessage);
 
     isLoading.value = true;
+    _scrollToBottom();
+    
     try {
       final aiResponse = await _aiProvider.getAIResponse(messages);
       
@@ -125,6 +144,7 @@ class ChatController extends GetxController {
   void startNewChat() {
     currentChatId.value = null;
     messages.clear();
+    chatTitle.value = "New Chat";
   }
 
   void _scrollToBottom() {
