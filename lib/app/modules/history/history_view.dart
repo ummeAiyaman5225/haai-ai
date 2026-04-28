@@ -53,27 +53,55 @@ class HistoryView extends GetView<HistoryController> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.glassBorder),
       ),
-      child: ListTile(
-        title: Text(
-          chat['first_message'] != null
-              ? (chat['first_message'].length > 30
-                    ? "${chat['first_message'].substring(0, 30)}..."
-                    : chat['first_message'])
-              : "Chat #${chat['id']}",
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Text(DateFormat('MMM dd, yyyy - hh:mm a').format(date),style: TextStyle(fontSize: 11,color: Colors.white.withValues(alpha: 0.5)),),
-        trailing: IconButton(
-          icon: const FaIcon(
-            FontAwesomeIcons.trashCan,
-            size: 15,
-            color: Colors.redAccent,
-          ),
-          onPressed: () => controller.deleteChat(chat['id']),
-        ),
+      child: InkWell(
         onTap: () => controller.selectChat(chat['id']),
+        borderRadius: BorderRadius.circular(16),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      chat['first_message'] != null
+                          ? (chat['first_message'].length > 30
+                                ? "${chat['first_message'].substring(0, 30)}..."
+                                : chat['first_message'])
+                          : "Chat #${chat['id']}",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      DateFormat('MMM dd, yyyy - hh:mm a').format(date),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Colors.white.withOpacity(0.5),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 20),
+              IconButton(
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const FaIcon(
+                  FontAwesomeIcons.trashCan,
+                  size: 18,
+                  color: Colors.redAccent,
+                ),
+                onPressed: () => controller.deleteChat(chat['id']),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

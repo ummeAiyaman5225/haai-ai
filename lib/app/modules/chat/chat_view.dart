@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/gestures.dart';
 import 'chat_controller.dart';
 import '../../theme/app_colors.dart';
 import '../../routes/app_pages.dart';
@@ -53,7 +55,7 @@ class ChatView extends GetView<ChatController> {
                 ? _buildEmptyState()
                 : ListView.builder(
                     controller: controller.scrollController,
-                    padding: const EdgeInsets.all(16),
+
                   itemCount: controller.isLoading.value && 
                                controller.messages.isNotEmpty && 
                                controller.messages.last.sender == 'user'
@@ -188,14 +190,7 @@ class ChatView extends GetView<ChatController> {
                             ),
                           ),
                         ),
-                      Text(
-                        message.text,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          height: 1.6,
-                          color: AppColors.textPrimary,
-                        ),
-                      ),
+                      _buildMessageText(message.text, false),
                     ],
                   ),
             ),
@@ -222,7 +217,7 @@ class ChatView extends GetView<ChatController> {
             border: Border.all(color: AppColors.primary.withOpacity(0.1)),
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            crossAxisAlignment: AppColors.primary == Colors.blue ? CrossAxisAlignment.start : CrossAxisAlignment.end,
             children: [
               if (message.attachmentPath != null)
                 Padding(
@@ -232,10 +227,7 @@ class ChatView extends GetView<ChatController> {
                     child: Image.file(File(message.attachmentPath!)),
                   ),
                 ),
-              Text(
-                message.text,
-                style: const TextStyle(fontSize: 16, height: 1.4),
-              ),
+              _buildMessageText(message.text, true),
             ],
           ),
         ),
@@ -243,60 +235,196 @@ class ChatView extends GetView<ChatController> {
     ).animate().fadeIn(duration: 300.ms).slideX(begin: 0.1, end: 0);
   }
 
+  Widget _buildMessageText(String text, bool isUser) {
+    List<InlineSpan> spans = [];
+    final regExp = RegExp(r'(\*(.*?)\*)|(https?:\/\/[^\s]+)');
+    int lastMatchEnd = 0;
+
+    for (final match in regExp.allMatches(text)) {
+      if (match.start > lastMatchEnd) {
+        spans.add(TextSpan(text: text.substring(lastMatchEnd, match.start)));
+      }
+
+      if (match.group(1) != null) {
+        // Bold text *match*
+        spans.add(TextSpan(
+          text: match.group(2),
+          style: const TextStyle(fontWeight: FontWeight.bold),
+        ));
+      } else if (match.group(3) != null) {
+        // URL match
+        final url = match.group(3)!;
+        String displayUrl = url;
+        try {
+          final uri = Uri.parse(url);
+          displayUrl = uri.host.isNotEmpty ? uri.host : url;
+          // If host is empty (e.g. www.xyz.com without protocol), clean it manually
+          if (displayUrl == url && !url.contains('://')) {
+             displayUrl = url.split('/').first;
+          }
+        } catch (_) {
+          displayUrl = url;
+        }
+
+        spans.add(WidgetSpan(
+          alignment: PlaceholderAlignment.middle,
+          child: Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: FaIcon(
+              FontAwesomeIcons.paperclip,
+              size: 14,
+              color: const Color(0xFF60A5FA),
+            ),
+          ),
+        ));
+        spans.add(TextSpan(
+          text: displayUrl,
+          style: const TextStyle(
+            color: Color(0xFF60A5FA), // Light blue for links
+            decoration: TextDecoration.underline,
+          ),
+          recognizer: TapGestureRecognizer()
+            ..onTap = () async {
+              final uri = Uri.parse(url);
+              if (await canLaunchUrl(uri)) {
+                await launchUrl(uri, mode: LaunchMode.externalApplication);
+              }
+            },
+        ));
+      }
+      lastMatchEnd = match.end;
+    }
+
+    if (lastMatchEnd < text.length) {
+      spans.add(TextSpan(text: text.substring(lastMatchEnd)));
+    }
+
+    return SelectableText.rich(
+      TextSpan(
+        style: TextStyle(
+          fontSize: isUser ? 16 : 17,
+          height: isUser ? 1.4 : 1.6,
+          color: AppColors.textPrimary,
+          fontFamily: 'Roboto',
+        ),
+        children: spans,
+      ),
+    );
+  }
+
   Widget _buildInputArea() {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
       decoration: BoxDecoration(
         color: AppColors.background,
-        border: Border(top: BorderSide(color: AppColors.glassBorder)),
+        border: Border(top: BorderSide(color: AppColors.glassBorder.withOpacity(0.05))),
       ),
       child: SafeArea(
-        child: Row(
-          children: [
-            IconButton(
-              icon: const FaIcon(FontAwesomeIcons.paperclip, size: 20),
-              onPressed: () => _showAttachmentOptions(),
-              color: AppColors.textSecondary,
-            ),
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.glassBorder),
-                ),
-                child: TextField(
-                  controller: controller.messageController,
-                  decoration: const InputDecoration(
-                    hintText: "Ask anything...",
-                    border: InputBorder.none,
-                    hintStyle: TextStyle(color: AppColors.textSecondary),
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Attachment Preview
+              Obx(() => controller.pendingAttachmentPath.value != null
+                ? Container(
+                    padding: const EdgeInsets.only(bottom: 12, left: 12),
+                    alignment: Alignment.centerLeft,
+                    child: Stack(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: Image.file(
+                            File(controller.pendingAttachmentPath.value!),
+                            width: 80,
+                            height: 80,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                        Positioned(
+                          top: 4,
+                          right: 4,
+                          child: GestureDetector(
+                            onTap: () => controller.removeAttachment(),
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: const BoxDecoration(
+                                color: Colors.black54,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(
+                                Icons.close,
+                                size: 16,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                : const SizedBox.shrink()),
+              
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  IconButton(
+                    padding: const EdgeInsets.all(8),
+                    constraints: const BoxConstraints(),
+                    icon: const FaIcon(FontAwesomeIcons.paperclip, size: 20),
+                    onPressed: () => _showAttachmentOptions(),
+                    color: AppColors.textSecondary,
                   ),
-                  onSubmitted: (_) => controller.sendMessage(),
-                ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: AppColors.surface,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.glassBorder.withOpacity(0.1)),
+                      ),
+                      child: TextField(
+                        controller: controller.messageController,
+                        maxLines: 5,
+                        minLines: 1,
+                        style: const TextStyle(color: AppColors.textPrimary, fontSize: 16),
+                        decoration: const InputDecoration(
+                          hintText: "Ask anything...",
+                          border: InputBorder.none,
+                          hintStyle: TextStyle(color: AppColors.textSecondary),
+                          contentPadding: EdgeInsets.symmetric(vertical: 12),
+                        ),
+                        onSubmitted: (_) => controller.sendMessage(),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Obx(() => GestureDetector(
+                    onTap: () => controller.isLoading.value ? null : controller.sendMessage(),
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: controller.isLoading.value 
+                          ? null 
+                          : AppColors.premiumGradient,
+                        color: controller.isLoading.value ? Colors.red.withOpacity(0.2) : null,
+                      ),
+                      child: Center(
+                        child: FaIcon(
+                          controller.isLoading.value ? FontAwesomeIcons.stop : FontAwesomeIcons.paperPlane, 
+                          size: 18, 
+                          color: controller.isLoading.value ? Colors.redAccent : Colors.white,
+                        ),
+                      ),
+                    ),
+                  )),
+                ],
               ),
-            ),
-            const SizedBox(width: 8),
-            Obx(() => GestureDetector(
-              onTap: () => controller.isLoading.value ? null : controller.sendMessage(),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: controller.isLoading.value 
-                    ? null 
-                    : AppColors.premiumGradient,
-                  color: controller.isLoading.value ? Colors.red.withOpacity(0.2) : null,
-                ),
-                child: FaIcon(
-                  controller.isLoading.value ? FontAwesomeIcons.stop : FontAwesomeIcons.paperPlane, 
-                  size: 18, 
-                  color: controller.isLoading.value ? Colors.redAccent : Colors.white,
-                ),
-              ),
-            )),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -324,15 +452,15 @@ class ChatView extends GetView<ChatController> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _buildOption(FontAwesomeIcons.camera as IconData, "Camera", () {
+                _buildOption(FontAwesomeIcons.camera, "Camera", () {
                   Get.back();
                   controller.pickAttachment('camera');
                 }),
-                _buildOption(FontAwesomeIcons.image as IconData, "Gallery", () {
+                _buildOption(FontAwesomeIcons.image, "Gallery", () {
                   Get.back();
                   controller.pickAttachment('gallery');
                 }),
-                _buildOption(FontAwesomeIcons.fileLines as IconData, "File", () {
+                _buildOption(FontAwesomeIcons.fileLines, "File", () {
                   Get.back();
                   controller.pickAttachment('files');
                 }),
@@ -345,7 +473,7 @@ class ChatView extends GetView<ChatController> {
     );
   }
 
-  Widget _buildOption(IconData icon, String label, VoidCallback onTap) {
+  Widget _buildOption(dynamic icon, String label, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Column(

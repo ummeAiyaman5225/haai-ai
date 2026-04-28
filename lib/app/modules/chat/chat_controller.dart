@@ -17,6 +17,7 @@ class ChatController extends GetxController {
   var isLoading = false.obs;
   var currentChatId = RxnInt();
   var chatTitle = "New Chat".obs;
+  var pendingAttachmentPath = RxnString();
 
   void _updateTitle(String firstMessage) {
     if (firstMessage.length > 20) {
@@ -39,7 +40,7 @@ class ChatController extends GetxController {
 
   Future<void> sendMessage() async {
     final text = messageController.text.trim();
-    if (text.isEmpty && !isLoading.value) return;
+    if (text.isEmpty && pendingAttachmentPath.value == null && !isLoading.value) return;
 
     if (currentChatId.value == null) {
       currentChatId.value = await DBHelper.createChat();
@@ -49,14 +50,16 @@ class ChatController extends GetxController {
       text: text,
       sender: 'user',
       timestamp: DateTime.now(),
+      attachmentPath: pendingAttachmentPath.value,
     );
 
     messages.add(userMessage);
     messageController.clear();
+    pendingAttachmentPath.value = null; // Clear after send
     _scrollToBottom();
 
     if (messages.length == 1) {
-      _updateTitle(text);
+      _updateTitle(text.isNotEmpty ? text : "Image Message");
     }
 
     await DBHelper.insertMessage(currentChatId.value!, userMessage);
@@ -89,10 +92,9 @@ class ChatController extends GetxController {
       file = await _picker.pickImage(source: ImageSource.gallery);
     } else if (type == 'files') {
       try {
-        // file_picker v11: FilePicker.pickFiles() is a static method
         FilePickerResult? result = await FilePicker.pickFiles();
         if (result != null && result.files.single.path != null) {
-          _sendAttachment(result.files.single.path!);
+          pendingAttachmentPath.value = result.files.single.path;
         }
       } catch (e) {
         debugPrint("File picking error: $e");
@@ -102,49 +104,19 @@ class ChatController extends GetxController {
     }
 
     if (file != null) {
-      _sendAttachment(file.path);
+      pendingAttachmentPath.value = file.path;
     }
   }
 
-  void _sendAttachment(String path) async {
-    if (currentChatId.value == null) {
-      currentChatId.value = await DBHelper.createChat();
-    }
-
-    final message = MessageModel(
-      text: "Attached file: ${path.split('/').last}",
-      sender: 'user',
-      timestamp: DateTime.now(),
-      attachmentPath: path,
-    );
-
-    messages.add(message);
-    await DBHelper.insertMessage(currentChatId.value!, message);
-    _scrollToBottom();
-    
-    _getAIPlaceholderResponse();
-  }
-
-  void _getAIPlaceholderResponse() async {
-    isLoading.value = true;
-    await Future.delayed(const Duration(seconds: 1));
-    final aiMessage = MessageModel(
-      text: "I received your attachment. How can I help you with it?",
-      sender: 'ai',
-      timestamp: DateTime.now(),
-    );
-    messages.add(aiMessage);
-    if (currentChatId.value != null) {
-      await DBHelper.insertMessage(currentChatId.value!, aiMessage);
-    }
-    isLoading.value = false;
-    _scrollToBottom();
+  void removeAttachment() {
+    pendingAttachmentPath.value = null;
   }
 
   void startNewChat() {
     currentChatId.value = null;
     messages.clear();
     chatTitle.value = "New Chat";
+    pendingAttachmentPath.value = null;
   }
 
   void _scrollToBottom() {
