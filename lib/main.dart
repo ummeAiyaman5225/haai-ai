@@ -11,17 +11,26 @@ import 'firebase_options.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // // Initialize Firebase
-  // await Firebase.initializeApp(
-  //   options: DefaultFirebaseOptions.currentPlatform,
-  // );
+  // Initialize Services
+  try {
+    // Initialize Firebase
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
+    // Initialize Remote Config
+    await fetchAndActivate();
+  } catch (e) {
+    debugPrint("Firebase/RemoteConfig Error: $e");
+    // App continues even if Firebase fails
+  }
 
   // Load .env file (bundled as a Flutter asset)
   await dotenv.load(fileName: '.env');
 
   // Initialize local storage
   await GetStorage.init();
-  await RemoteConfigService.init();
+
   runApp(const HaaiApp());
 }
 

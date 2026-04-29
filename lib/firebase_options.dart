@@ -24,10 +24,7 @@ class DefaultFirebaseOptions {
     }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
-        throw UnsupportedError(
-          'DefaultFirebaseOptions have not been configured for android - '
-          'you can reconfigure this by running the FlutterFire CLI again.',
-        );
+        return android;
       case TargetPlatform.iOS:
         return ios;
       case TargetPlatform.macOS:
@@ -59,6 +56,14 @@ class DefaultFirebaseOptions {
     projectId: 'haai-12d73',
     storageBucket: 'haai-12d73.firebasestorage.app',
     iosBundleId: 'com.haai.haai',
+  );
+
+  static const FirebaseOptions android = FirebaseOptions(
+    apiKey: 'AIzaSyD3wDeMvOG9AyuNfYKEpQjaDRjyxWHSXI8',
+    appId: '1:819684002149:android:10f000b91ec51f359af98c',
+    messagingSenderId: '819684002149',
+    projectId: 'haai-12d73',
+    storageBucket: 'haai-12d73.firebasestorage.app',
   );
 
 }
