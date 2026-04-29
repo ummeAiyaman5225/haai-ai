@@ -4,6 +4,7 @@ class MessageModel {
   final String sender; // 'user' or 'ai'
   final DateTime timestamp;
   final String? attachmentPath;
+  final String? fileId;
 
   MessageModel({
     this.id,
@@ -11,6 +12,7 @@ class MessageModel {
     required this.sender,
     required this.timestamp,
     this.attachmentPath,
+    this.fileId,
   });
 
   Map<String, dynamic> toMap(int chatId) {
@@ -20,6 +22,7 @@ class MessageModel {
       'sender': sender,
       'timestamp': timestamp.toIso8601String(),
       'attachment_path': attachmentPath,
+      'file_id': fileId,
     };
   }
 
@@ -30,6 +33,7 @@ class MessageModel {
       sender: map['sender'],
       timestamp: DateTime.parse(map['timestamp']),
       attachmentPath: map['attachment_path'],
+      fileId: map['file_id'],
     );
   }
 }

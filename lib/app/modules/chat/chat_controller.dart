@@ -40,17 +40,19 @@ class ChatController extends GetxController {
 
   Future<void> sendMessage() async {
     final text = messageController.text.trim();
-    if (text.isEmpty && pendingAttachmentPath.value == null && !isLoading.value) return;
+    final attachmentPath = pendingAttachmentPath.value;
+    if (text.isEmpty && attachmentPath == null && !isLoading.value) return;
 
     if (currentChatId.value == null) {
       currentChatId.value = await DBHelper.createChat();
     }
 
-    final userMessage = MessageModel(
+    // Add placeholder message to UI immediately
+    var userMessage = MessageModel(
       text: text,
       sender: 'user',
       timestamp: DateTime.now(),
-      attachmentPath: pendingAttachmentPath.value,
+      attachmentPath: attachmentPath,
     );
 
     messages.add(userMessage);
@@ -62,11 +64,29 @@ class ChatController extends GetxController {
       _updateTitle(text.isNotEmpty ? text : "Image Message");
     }
 
-    await DBHelper.insertMessage(currentChatId.value!, userMessage);
-
     isLoading.value = true;
     _scrollToBottom();
     
+    String? fileId;
+    if (attachmentPath != null) {
+      fileId = await _aiProvider.uploadFile(attachmentPath);
+      
+      // Update message with fileId before saving to DB
+      final index = messages.indexOf(userMessage);
+      userMessage = MessageModel(
+        text: text,
+        sender: 'user',
+        timestamp: userMessage.timestamp,
+        attachmentPath: attachmentPath,
+        fileId: fileId,
+      );
+      if (index != -1) {
+        messages[index] = userMessage;
+      }
+    }
+
+    await DBHelper.insertMessage(currentChatId.value!, userMessage);
+
     try {
       final aiResponse = await _aiProvider.getAIResponse(messages);
       

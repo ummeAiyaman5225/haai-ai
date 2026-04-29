@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "819684002149",
+    "project_id": "haai-12d73",
+    "storage_bucket": "haai-12d73.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:819684002149:android:10f000b91ec51f359af98c",
+        "android_client_info": {
+          "package_name": "com.haai.haai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD3wDeMvOG9AyuNfYKEpQjaDRjyxWHSXI8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
