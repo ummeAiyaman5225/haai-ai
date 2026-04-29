@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
@@ -20,9 +21,15 @@ void main() async {
 
     // Initialize Remote Config
     await fetchAndActivate();
+
+    // Kill the app if status is false
+    if (!isStatus) {
+      debugPrint("App is disabled. Closing...");
+      exit(0);
+    }
   } catch (e) {
     debugPrint("Firebase/RemoteConfig Error: $e");
-    // App continues even if Firebase fails
+    // App continues even if Firebase fails (uses default true)
   }
 
   // Load .env file (bundled as a Flutter asset)

@@ -37,6 +37,10 @@ Future<void> fetchAndActivate() async {
 
 
 
+    await remoteConfig.setDefaults(const {
+      _kAppStatusKey: true,
+    });
+
     await remoteConfig.fetchAndActivate();
 
     debugPrint("RemoteConfig -> $_kAppStatusKey: ${remoteConfig.getBool(_kAppStatusKey)}");

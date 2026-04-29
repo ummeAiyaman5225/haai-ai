@@ -266,17 +266,6 @@ class ChatView extends GetView<ChatController> {
           displayUrl = url;
         }
 
-        spans.add(WidgetSpan(
-          alignment: PlaceholderAlignment.middle,
-          child: Padding(
-            padding: const EdgeInsets.only(right: 6),
-            child: FaIcon(
-              FontAwesomeIcons.paperclip,
-              size: 14,
-              color: const Color(0xFF60A5FA),
-            ),
-          ),
-        ));
         spans.add(TextSpan(
           text: displayUrl,
           style: const TextStyle(
@@ -414,9 +403,9 @@ class ChatView extends GetView<ChatController> {
                       ),
                       child: Center(
                         child: FaIcon(
-                          controller.isLoading.value ? FontAwesomeIcons.stop : FontAwesomeIcons.paperPlane, 
+                          controller.isLoading.value ? FontAwesomeIcons.paperPlane : FontAwesomeIcons.paperPlane,
                           size: 18, 
-                          color: controller.isLoading.value ? Colors.redAccent : Colors.white,
+                          color: controller.isLoading.value ? Colors.grey : Colors.white,
                         ),
                       ),
                     ),
@@ -432,42 +421,44 @@ class ChatView extends GetView<ChatController> {
 
   void _showAttachmentOptions() {
     Get.bottomSheet(
-      Container(
-        padding: const EdgeInsets.all(24),
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24),
+      SafeArea(
+        child: Container(
+          padding: const EdgeInsets.all(24),
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
+            ),
           ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              "Add Attachment",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 24),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceAround,
-              children: [
-                _buildOption(FontAwesomeIcons.camera, "Camera", () {
-                  Get.back();
-                  controller.pickAttachment('camera');
-                }),
-                _buildOption(FontAwesomeIcons.image, "Gallery", () {
-                  Get.back();
-                  controller.pickAttachment('gallery');
-                }),
-                _buildOption(FontAwesomeIcons.fileLines, "File", () {
-                  Get.back();
-                  controller.pickAttachment('files');
-                }),
-              ],
-            ),
-            const SizedBox(height: 16),
-          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                "Add Attachment",
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold,color: Colors.white),
+              ),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  _buildOption(FontAwesomeIcons.camera, "Camera", () {
+                    Get.back();
+                    controller.pickAttachment('camera');
+                  }),
+                  _buildOption(FontAwesomeIcons.image, "Gallery", () {
+                    Get.back();
+                    controller.pickAttachment('gallery');
+                  }),
+                  _buildOption(FontAwesomeIcons.fileLines, "File", () {
+                    Get.back();
+                    controller.pickAttachment('files');
+                  }),
+                ],
+              ),
+              // const SizedBox(height: 22),
+            ],
+          ),
         ),
       ),
     );
@@ -488,7 +479,7 @@ class ChatView extends GetView<ChatController> {
             child: FaIcon(icon as FaIconData?, color: AppColors.primary),
           ),
           const SizedBox(height: 8),
-          Text(label, style: const TextStyle(fontSize: 12)),
+          Text(label, style: const TextStyle(fontSize: 12,color: Colors.white)),
         ],
       ),
     );

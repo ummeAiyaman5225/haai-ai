@@ -75,6 +75,7 @@ class HistoryView extends GetView<HistoryController> {
                       style: const TextStyle(
                         fontWeight: FontWeight.bold,
                         fontSize: 16,
+                          color: Colors.white
                       ),
                     ),
                     const SizedBox(height: 4),
