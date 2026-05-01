@@ -8,8 +8,8 @@ class AIProvider {
   // Grok xAI API — OpenAI-compatible endpoint
   static const String _chatUrl = 'https://api.x.ai/v1/chat/completions';
   static const String _fileUrl = 'https://api.x.ai/v1/files';
-  static const String _model = 'grok-3-latest';
-
+  // static const String _model = 'grok-3-latest';
+  static const String _model = 'grok-3-mini';
   String get _apiKey => dotenv.env['GROK_API_KEY'] ?? '';
 
   Future<String> getAIResponse(List<MessageModel> history) async {
@@ -18,7 +18,7 @@ class AIProvider {
     }
 
     // Build OpenAI-style messages list
-    final messages = <Map<String, String>>[
+    final messages = <Map<String, dynamic>>[
       {
         'role': 'system',
         'content': '''You are HAAI, an AI assistant integrated inside a Flutter application that supports file attachments (images, documents, etc.).
@@ -33,16 +33,16 @@ SYSTEM BEHAVIOR RULES:
 2. INPUT STRUCTURE:
 User input may contain:
 - Text message
-- One or multiple file_ids
+- One or multiple image_file
 
 Example:
 {
   "message": "Explain this image",
-  "file_ids": ["file_abc123"]
+  "image_file": ["file_abc123"]
 }
 
 3. YOUR TASK:
-- If `file_ids` are present -> you MUST analyze the file content.
+- If `image_file` are present -> you MUST analyze the file content.
 - If it's an image -> describe, analyze, extract text, or answer user question.
 - If it's a document -> summarize or extract key information.
 - Combine BOTH:
@@ -62,12 +62,13 @@ When image is provided:
 - Understand context
 - Answer user question clearly
 
+
 6. FALLBACK:
 - If file is unclear -> say what you can see and ask for clarification
-- If no file_ids -> respond normally to text
+- If no image_file -> respond normally to text
 
 7. OUTPUT STYLE:
-- Clear, structured
+- Clear, structuredq
 - Human-like explanation
 - No technical API details in response
 - Return responses in clean, readable plain text format suitable for direct UI rendering.
@@ -79,12 +80,18 @@ When image is provided:
       },
       ...history.map((m) => {
             'role': m.sender == 'user' ? 'user' : 'assistant',
-            'content': (m.sender == 'user' && m.fileId != null) 
-                ? jsonEncode({
-                    "message": m.text,
-                    "file_ids": [m.fileId]
-                  })
-                : m.text,
+        'content': (m.sender == 'user' && m.fileId != null)
+            ? [
+          {
+            "type": "text",
+            "text": m.text.isNotEmpty ? m.text : "Analyze this file"
+          },
+          {
+            "type": "image_file",
+            "file_id": m.fileId
+          }
+        ]
+            : m.text,
           }),
     ];
 
@@ -136,7 +143,7 @@ When image is provided:
     try {
       var request = http.MultipartRequest('POST', Uri.parse(_fileUrl));
       request.headers['Authorization'] = 'Bearer $_apiKey';
-      request.fields['purpose'] = 'vision'; // Assuming vision purpose based on context
+      request.fields['purpose'] = 'assistants'; // Assuming vision purpose based on context
       
       request.files.add(await http.MultipartFile.fromPath('file', filePath));
       

@@ -70,7 +70,11 @@ class ChatController extends GetxController {
     String? fileId;
     if (attachmentPath != null) {
       fileId = await _aiProvider.uploadFile(attachmentPath);
-      
+      if (fileId == null) {
+        isLoading.value = false;
+        Get.snackbar("Upload Failed", "File upload failed");
+        return;
+      }
       // Update message with fileId before saving to DB
       final index = messages.indexOf(userMessage);
       userMessage = MessageModel(

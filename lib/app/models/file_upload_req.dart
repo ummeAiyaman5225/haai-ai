@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:get/get_connect/http/src/multipart/multipart_file.dart';
@@ -14,7 +15,8 @@ class FileUploadReq {
   /// Convert to multipart form-data
   Future<Map<String, dynamic>> toFormData() async {
     return {
-      'file': await _fileToMultipart(file),
+       'file': await _fileToMultipart(file),
+      //'file': 'data:image/jpeg;base64,${base64Encode(await file.readAsBytes())}',
       'purpose': purpose,
     };
   }
